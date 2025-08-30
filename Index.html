@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wingo Bot - Auto Signal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100vh;
+            color: #e2e8f0;
+        }
+        
+        .glow {
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+        }
+        
+        .signal-small {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            animation: pulse-green 2s infinite;
+        }
+        
+        .signal-big {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            animation: pulse-red 2s infinite;
+        }
+        
+        .countdown-active {
+            animation: countdown-pulse 1s infinite;
+        }
+        
+        @keyframes pulse-green {
+            0%, 100% { box-shadow: 0 0 20px rgba(16, 185, 129, 0.4); }
+            50% { box-shadow: 0 0 30px rgba(16, 185, 129, 0.6); }
+        }
+        
+        @keyframes pulse-red {
+            0%, 100% { box-shadow: 0 0 20px rgba(239, 68, 68, 0.4); }
+            50% { box-shadow: 0 0 30px rgba(239, 68, 68, 0.6); }
+        }
+        
+        @keyframes countdown-pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .progress-ring {
+            transition: stroke-dashoffset 0.1s linear;
+        }
+        
+        .signal-history-item {
+            transition: all 0.3s ease;
+        }
+        
+        .signal-history-item:hover {
+            transform: translateX(5px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-4xl mx-auto">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <div class="flex items-center justify-center mb-4">
+                <div class="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center mr-3 glow">
+                    <i class="fas fa-robot text-white text-2xl"></i>
+                </div>
+                <h1 class="text-3xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
+                    WINGO BOT
+                </h1>
+            </div>
+            <p class="text-gray-400">Auto Signal Generator - Real Time 30 Second Countdown</p>
+        </div>
+
+        <!-- Main Content -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Countdown Timer -->
+            <div class="lg:col-span-2 bg-slate-800 rounded-2xl p-6 glow">
+                <div class="text-center">
+                    <h2 class="text-xl font-semibold mb-4 text-gray-300">NEXT SIGNAL IN</h2>
+                    
+                    <div class="relative w-64 h-64 mx-auto mb-6">
+                        <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                            <circle
+                                class="text-slate-700"
+                                stroke-width="8"
+                                stroke="currentColor"
+                                fill="transparent"
+                                r="40"
+                                cx="50"
+                                cy="50"
+                            />
+                            <circle
+                                class="progress-ring text-blue-500"
+                                stroke-width="8"
+                                stroke-linecap="round"
+                                stroke="currentColor"
+                                fill="transparent"
+                                r="40"
+                                cx="50"
+                                cy="50"
+                                stroke-dasharray="251.2"
+                                stroke-dashoffset="251.2"
+                            />
+                        </svg>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div id="countdown" class="text-4xl font-bold text-white countdown-active">30</div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-slate-700 rounded-lg p-4">
+                            <div class="text-sm text-gray-400 mb-1">Signal Type</div>
+                            <div id="signal-type" class="text-xl font-bold text-blue-400">WAITING...</div>
+                        </div>
+                        <div class="bg-slate-700 rounded-lg p-4">
+                            <div class="text-sm text-gray-400 mb-1">Status</div>
+                            <div id="status" class="text-xl font-bold text-green-400">ACTIVE</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Current Signal -->
+            <div class="bg-slate-800 rounded-2xl p-6">
+                <h2 class="text-xl font-semibold mb-4 text-center text-gray-300">CURRENT SIGNAL</h2>
+                
+                <div id="current-signal" class="text-center py-8 rounded-xl mb-4 bg-slate-700">
+                    <div class="text-5xl font-bold text-white mb-2">-</div>
+                    <div class="text-gray-400">Awaiting signal...</div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="bg-slate-700 rounded-lg p-3 text-center">
+                        <div class="text-sm text-gray-400">Total Signals</div>
+                        <div id="total-signals" class="text-2xl font-bold text-white">0</div>
+                    </div>
+                    <div class="bg-slate-700 rounded-lg p-3 text-center">
+                        <div class="text-sm text-gray-400">Accuracy</div>
+                        <div id="accuracy" class="text-2xl font-bold text-green-400">0%</div>
+                    </div>
+                </div>
+                
+                <button id="toggle-bot" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold transition-colors">
+                    <i class="fas fa-play mr-2"></i>BOT ACTIVE
+                </button>
+            </div>
+        </div>
+
+        <!-- Signal History -->
+        <div class="bg-slate-800 rounded-2xl p-6 mt-6">
+            <h2 class="text-xl font-semibold mb-4 text-gray-300">SIGNAL HISTORY</h2>
+            <div id="signal-history" class="space-y-2 max-h-60 overflow-y-auto">
+                <div class="text-center text-gray-500 py-4">No signals generated yet</div>
+            </div>
+        </div>
+
+        <!-- Stats Section -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+            <div class="bg-slate-800 rounded-xl p-4 text-center">
+                <div class="text-2xl font-bold text-blue-400" id="small-signals">0</div>
+                <div class="text-gray-400">Small Signals</div>
+            </div>
+            <div class="bg-slate-800 rounded-xl p-4 text-center">
+                <div class="text-2xl font-bold text-red-400" id="big-signals">0</div>
+                <div class="text-gray-400">Big Signals</div>
+            </div>
+            <div class="bg-slate-800 rounded-xl p-4 text-center">
+                <div class="text-2xl font-bold text-green-400" id="success-rate">0%</div>
+                <div class="text-gray-400">Success Rate</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let countdown = 30;
+        let timerInterval;
+        let isBotActive = true;
+        let totalSignals = 0;
+        let smallSignals = 0;
+        let bigSignals = 0;
+        let successfulSignals = 0;
+        const signalHistory = [];
+        
+        const countdownElement = document.getElementById('countdown');
+        const progressRing = document.querySelector('.progress-ring');
+        const currentSignalElement = document.getElementById('current-signal');
+        const signalTypeElement = document.getElementById('signal-type');
+        const statusElement = document.getElementById('status');
+        const totalSignalsElement = document.getElementById('total-signals');
+        const accuracyElement = document.getElementById('accuracy');
+        const signalHistoryElement = document.getElementById('signal-history');
+        const toggleBotButton = document.getElementById('toggle-bot');
+        const smallSignalsElement = document.getElementById('small-signals');
+        const bigSignalsElement = document.getElementById('big-signals');
+        const successRateElement = document.getElementById('success-rate');
+        
+        // Initialize progress ring
+        function updateProgressRing() {
+            const circumference = 2 * Math.PI * 40;
+            const offset = circumference - (countdown / 30) * circumference;
+            progressRing.style.strokeDashoffset = offset;
+        }
+        
+        // Generate random signal (small or big)
+        function generateSignal() {
+            const isSmall = Math.random() > 0.5;
+            const signal = isSmall ? 'SMALL' : 'BIG';
+            
+            // Update counters
+            totalSignals++;
+            if (isSmall) {
+                smallSignals++;
+            } else {
+                bigSignals++;
+            }
+            
+            // Simulate accuracy (70-90% success rate)
+            const isSuccessful = Math.random() < 0.8;
+            if (isSuccessful) {
+                successfulSignals++;
+            }
+            
+            // Update current signal display
+            currentSignalElement.className = `text-center py-8 rounded-xl mb-4 ${isSmall ? 'signal-small' : 'signal-big'}`;
+            currentSignalElement.innerHTML = `
+                <div class="text-5xl font-bold text-white mb-2">${signal}</div>
+                <div class="text-white opacity-80">${isSuccessful ? 'SUCCESS' : 'MISSED'}</div>
+            `;
+            
+            // Add to history
+            const timestamp = new Date().toLocaleTimeString();
+            signalHistory.unshift({
+                signal,
+                timestamp,
+                successful: isSuccessful
+            });
+            
+            // Update history display
+            updateSignalHistory();
+            
+            // Update statistics
+            updateStatistics();
+            
+            return signal;
+        }
+        
+        // Update signal history display
+        function updateSignalHistory() {
+            if (signalHistory.length === 0) {
+                signalHistoryElement.innerHTML = '<div class="text-center text-gray-500 py-4">No signals generated yet</div>';
+                return;
+            }
+            
+            signalHistoryElement.innerHTML = signalHistory.map((item, index) => `
+                <div class="signal-history-item bg-slate-700 rounded-lg p-3 flex justify-between items-center">
+                    <div class="flex items-center">
+                        <div class="w-3 h-3 rounded-full ${item.successful ? 'bg-green-500' : 'bg-red-500'} mr-3"></div>
+                        <span class="font-semibold ${item.signal === 'SMALL' ? 'text-green-400' : 'text-red-400'}">${item.signal}</span>
+                    </div>
+                    <div class="text-gray-400 text-sm">${item.timestamp}</div>
+                </div>
+            `).join('');
+        }
+        
+        // Update statistics
+        function updateStatistics() {
+            totalSignalsElement.textContent = totalSignals;
+            smallSignalsElement.textContent = smallSignals;
+            bigSignalsElement.textContent = bigSignals;
+            
+            const accuracy = totalSignals > 0 ? Math.round((successfulSignals / totalSignals) * 100) : 0;
+            accuracyElement.textContent = `${accuracy}%`;
+            successRateElement.textContent = `${accuracy}%`;
+        }
+        
+        // Start the countdown timer
+        function startCountdown() {
+            if (!isBotActive) return;
+            
+            clearInterval(timerInterval);
+            countdown = 30;
+            updateProgressRing();
+            
+            timerInterval = setInterval(() => {
+                countdown--;
+                countdownElement.textContent = countdown;
+                updateProgressRing();
+                
+                if (countdown <= 0) {
+                    clearInterval(timerInterval);
+                    const signal = generateSignal();
+                    signalTypeElement.textContent = `NEXT: ${signal}`;
+                    signalTypeElement.className = 'text-xl font-bold ' + (signal === 'SMALL' ? 'text-green-400' : 'text-red-400');
+                    
+                    // Restart countdown after 2 seconds
+                    setTimeout(startCountdown, 2000);
+                }
+            }, 1000);
+        }
+        
+        // Toggle bot activity
+        toggleBotButton.addEventListener('click', () => {
+            isBotActive = !isBotActive;
+            
+            if (isBotActive) {
+                statusElement.textContent = 'ACTIVE';
+                statusElement.className = 'text-xl font-bold text-green-400';
+                toggleBotButton.innerHTML = '<i class="fas fa-pause mr-2"></i>PAUSE BOT';
+                toggleBotButton.className = 'w-full bg-yellow-600 hover:bg-yellow-700 text-white py-3 rounded-lg font-semibold transition-colors';
+                startCountdown();
+            } else {
+                statusElement.textContent = 'PAUSED';
+                statusElement.className = 'text-xl font-bold text-yellow-400';
+                toggleBotButton.innerHTML = '<i class="fas fa-play mr-2"></i>START BOT';
+                toggleBotButton.className = 'w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold transition-colors';
+                clearInterval(timerInterval);
+            }
+        });
+        
+        // Initialize
+        updateProgressRing();
+        startCountdown();
+    </script>
+</body>
+</html>
+
